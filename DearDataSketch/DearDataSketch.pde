@@ -3,13 +3,13 @@ String[] categories = {"Pharma", "Tech", "Education", "Transport", "Film", "Game
 color[] lineColors = new color[7];
 int[] curves = {300, 450, 200, 380, 520, 260, 420};
 float pixelsPerAd = 6;
+float[] lineLengths = new float[7];
 
-int hoveredLine = -1;
-int hoveredAds = 0;
-String hoveredDate = "";
+ArrayList<Stop> stops = new ArrayList<Stop>();
+Stop hoveredStop = null;
 
 void setup() {
-  size(1200, 800);
+  size(1280, 790);
   strokeCap(ROUND);
   dataTable = loadTable("datatable.csv", "header");
 
@@ -20,6 +20,18 @@ void setup() {
   lineColors[4] = color(155, 0, 88);
   lineColors[5] = color(134, 143, 152);
   lineColors[6] = color(105, 80, 161);
+
+  for (int lineNum = 0; lineNum < 7; lineNum++) {
+    float distance = 0;
+    for (int row = 0; row < dataTable.getRowCount(); row++) {
+      int ads = round(dataTable.getFloat(row, categories[lineNum]));
+      if (ads > 0) {
+        distance = distance + ads * pixelsPerAd;
+        stops.add(new Stop(lineNum, ads, dataTable.getString(row, "Date"), distance));
+      }
+    }
+    lineLengths[lineNum] = distance;
+  }
 }
 
 void draw() {
@@ -30,48 +42,21 @@ void draw() {
   textSize(12);
   text("Oct 15 to Nov 30, 2026", 20, 55);
 
-  hoveredLine = -1;
-
   for (int lineNum = 0; lineNum < 7; lineNum++) {
-
-    float distance = 0;
-    for (int row = 0; row < dataTable.getRowCount(); row++) {
-      int ads = round(dataTable.getFloat(row, categories[lineNum]));
-      if (ads > 0) {
-        distance = distance + ads * pixelsPerAd;
-      }
-    }
-
     stroke(lineColors[lineNum]);
     strokeWeight(8);
-    for (float d = 0; d < distance; d = d + 2) {
+    for (float d = 0; d < lineLengths[lineNum]; d = d + 2) {
       line(getX(lineNum, d), getY(lineNum, d), getX(lineNum, d + 2), getY(lineNum, d + 2));
     }
-
     fill(255);
     ellipse(getX(lineNum, 0), getY(lineNum, 0), 16, 16);
+  }
 
-    stroke(20);
-    strokeWeight(3);
-    distance = 0;
-    for (int row = 0; row < dataTable.getRowCount(); row++) {
-      int ads = round(dataTable.getFloat(row, categories[lineNum]));
-      if (ads > 0) {
-        distance = distance + ads * pixelsPerAd;
-        float x = getX(lineNum, distance);
-        float y = getY(lineNum, distance);
-        if (dist(mouseX, mouseY, x, y) < 8) {
-          hoveredLine = lineNum;
-          hoveredAds = ads;
-          String[] dateParts = split(dataTable.getString(row, "Date"), "-");
-          hoveredDate = dateParts[2] + "-" + dateParts[1] + "-" + dateParts[0];
-          fill(lineColors[lineNum]);
-          ellipse(x, y, 16, 16);
-        } else {
-          fill(255);
-          ellipse(x, y, 11, 11);
-        }
-      }
+  hoveredStop = null;
+  for (Stop s : stops) {
+    s.display();
+    if (s.isHovered()) {
+      hoveredStop = s;
     }
   }
 
@@ -117,19 +102,19 @@ void draw() {
   fill(30);
   text("Stageplay Ad", 65, height - 15);
 
-  if (hoveredLine != -1) {
+  if (hoveredStop != null) {
     stroke(30);
     strokeWeight(1);
     fill(255, 255, 220);
     rect(mouseX + 15, mouseY + 15, 170, 62);
     noStroke();
-    fill(lineColors[hoveredLine]);
+    fill(lineColors[hoveredStop.lineNum]);
     rect(mouseX + 15, mouseY + 15, 6, 62);
     fill(30);
     textSize(13);
-    text("Date: " + hoveredDate, mouseX + 29, mouseY + 33);
-    text("Category: " + categories[hoveredLine], mouseX + 29, mouseY + 51);
-    text("Ads seen: " + hoveredAds, mouseX + 29, mouseY + 69);
+    text("Date: " + hoveredStop.date, mouseX + 29, mouseY + 33);
+    text("Category: " + categories[hoveredStop.lineNum], mouseX + 29, mouseY + 51);
+    text("Ads seen: " + hoveredStop.ads, mouseX + 29, mouseY + 69);
   }
 }
 
